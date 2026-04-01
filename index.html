@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-консультант абитуриента</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-2: #0f172a;
+      --panel: rgba(15, 23, 42, 0.78);
+      --panel-strong: rgba(15, 23, 42, 0.96);
+      --card: rgba(148, 163, 184, 0.08);
+      --card-2: rgba(255, 255, 255, 0.04);
+      --text: #e5eefc;
+      --muted: #94a3b8;
+      --accent: #7c3aed;
+      --accent-2: #06b6d4;
+      --accent-soft: rgba(124, 58, 237, 0.18);
+      --assistant: rgba(15, 23, 42, 0.94);
+      --user: linear-gradient(135deg, rgba(124,58,237,.95), rgba(6,182,212,.95));
+      --border: rgba(148, 163, 184, 0.18);
+      --shadow: 0 24px 80px rgba(2, 8, 23, 0.45);
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, Segoe UI, Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(124,58,237,.22), transparent 28%),
+        radial-gradient(circle at top right, rgba(6,182,212,.18), transparent 24%),
+        linear-gradient(180deg, #020617 0%, #0b1020 48%, #0a0f1c 100%);
+      overflow: hidden;
+    }
+
+    .layout {
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 18px;
+      padding: 18px;
+    }
+
+    .sidebar,
+    .main {
+      backdrop-filter: blur(16px);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+      min-height: 0;
+    }
+
+    .sidebar {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+    }
+
+    .brand {
+      padding: 18px;
+      border-radius: 24px;
+      background:
+        linear-gradient(135deg, rgba(124,58,237,.22), rgba(6,182,212,.16)),
+        rgba(255,255,255,.03);
+      border: 1px solid rgba(255,255,255,.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .brand::after {
+      content: '';
+      position: absolute;
+      inset: auto -30px -40px auto;
+      width: 110px;
+      height: 110px;
+      background: radial-gradient(circle, rgba(255,255,255,.14), transparent 65%);
+      pointer-events: none;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.15;
+    }
+
+    .brand p {
+      margin: 10px 0 0;
+      color: #c7d7f3;
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    .pill-row,
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pill,
+    .suggestion {
+      border: 1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .card {
+      padding: 18px;
+      border-radius: 22px;
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,.06);
+    }
+
+    .card h3 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      color: #f8fbff;
+    }
+
+    .card p,
+    .card li {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .card ul {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .main {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015));
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .orb {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(124,58,237,.95), rgba(6,182,212,.95));
+      box-shadow: 0 12px 28px rgba(124,58,237,.34);
+      font-size: 18px;
+      flex: 0 0 42px;
+    }
+
+    .titlebox {
+      min-width: 0;
+    }
+
+    .titlebox h2 {
+      margin: 0;
+      font-size: 20px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .titlebox p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .status {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.06);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #64748b;
+      box-shadow: 0 0 0 4px rgba(255,255,255,.03);
+    }
+    .dot.ok { background: #22c55e; }
+    .dot.bad { background: #ef4444; }
+
+    .messages-wrap {
+      overflow: hidden;
+      position: relative;
+      min-height: 0;
+    }
+
+    .messages {
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 24px 24px 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      scroll-behavior: smooth;
+    }
+
+    .messages::-webkit-scrollbar,
+    .sidebar::-webkit-scrollbar,
+    textarea::-webkit-scrollbar {
+      width: 10px;
+    }
+
+    .messages::-webkit-scrollbar-thumb,
+    .sidebar::-webkit-scrollbar-thumb,
+    textarea::-webkit-scrollbar-thumb {
+      background: rgba(148,163,184,.22);
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+
+    .message-row {
+      white-space: pre-wrap;
+      line-height: 1.6;
+      word-break: break-word;
+      max-width: 920px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      gap: 14px;
+      align-items: flex-end;
+    }
+
+    .message-row.user {
+      justify-content: flex-end;
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.04);
+      font-size: 17px;
+      color: #fff;
+    }
+
+    .avatar.assistant {
+      background: linear-gradient(135deg, rgba(124,58,237,.22), rgba(6,182,212,.18));
+    }
+
+    .avatar.user {
+      background: rgba(255,255,255,.06);
+      order: 2;
+    }
+
+    .bubble {
+      max-width: min(760px, 100%);
+      padding: 16px 18px;
+      border-radius: 22px;
+      font-size: 15px;
+      line-height: 1.68;
+      border: 1px solid rgba(255,255,255,.06);
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      box-shadow: 0 18px 34px rgba(2,8,23,.18);
+    }
+
+    .bubble.assistant {
+      background: var(--assistant);
+      color: var(--text);
+      border-top-left-radius: 10px;
+    }
+
+    .bubble.user {
+      background: var(--user);
+      color: #fff;
+      border-top-right-radius: 10px;
+    }
+
+    .typing {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 18px;
+    }
+
+    .typing span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .typing span:nth-child(2) { animation-delay: .15s; }
+    .typing span:nth-child(3) { animation-delay: .3s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(.7); opacity: .45; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    .composer-wrap {
+      padding: 16px 18px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--panel-strong);
+    }
+
+    .composer-shell {
+      max-width: 920px;
+      margin: 0 auto;
+      display: grid;
+      gap: 12px;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 13px;
+      min-height: 18px;
+    }
+
+    .composer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 12px;
+      align-items: end;
+      padding: 12px;
+      border-radius: 24px;
+      background: rgba(255,255,255,.045);
+      border: 1px solid rgba(255,255,255,.06);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.03);
+    }
+
+    .input-wrap {
+      position: relative;
+      min-width: 0;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 64px;
+      max-height: 220px;
+      resize: vertical;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      line-height: 1.55;
+      padding: 8px 10px;
+      overflow-y: auto;
+    }
+
+    textarea::placeholder {
+      color: #7f8ea7;
+    }
+
+    .action-btn {
+      height: 54px;
+      min-width: 56px;
+      border: none;
+      border-radius: 18px;
+      cursor: pointer;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      transition: transform .18s ease, opacity .18s ease, box-shadow .18s ease;
+    }
+
+    .action-btn:hover { transform: translateY(-1px); }
+    .action-btn:disabled {
+      opacity: .65;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .mic-btn {
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.08);
+      box-shadow: 0 12px 24px rgba(2, 8, 23, .14);
+      font-size: 20px;
+    }
+
+    .mic-btn.recording {
+      background: linear-gradient(135deg, rgba(239,68,68,.95), rgba(244,63,94,.92));
+      box-shadow: 0 16px 30px rgba(239,68,68,.28);
+      animation: pulse 1.4s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(239,68,68,.38); }
+      70% { box-shadow: 0 0 0 14px rgba(239,68,68,0); }
+      100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+    }
+
+    .send-btn {
+      min-width: 132px;
+      padding: 0 20px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 16px 34px rgba(124,58,237,.32);
+    }
+
+    .footer-note {
+      text-align: center;
+      color: #7f8ea7;
+      font-size: 12px;
+    }
+
+    .hint-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .suggestion {
+      cursor: pointer;
+      transition: background .18s ease, transform .18s ease;
+    }
+
+    .suggestion:hover {
+      background: rgba(255,255,255,.08);
+      transform: translateY(-1px);
+    }
+
+    @media (max-width: 1080px) {
+      body { overflow: auto; }
+      .layout {
+        grid-template-columns: 1fr;
+        height: auto;
+        min-height: 100vh;
+      }
+      .sidebar {
+        max-height: none;
+      }
+      .main {
+        min-height: 78vh;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .layout { padding: 10px; gap: 10px; }
+      .sidebar { display: none; }
+      .main, .sidebar { border-radius: 20px; }
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+      .status { justify-content: flex-start; }
+      .messages { padding: 18px 14px 26px; }
+      .composer {
+        grid-template-columns: 1fr auto;
+      }
+      .send-btn {
+        grid-column: span 2;
+        width: 100%;
+      }
+      .bubble {
+        max-width: 100%;
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <section class="brand">
+        <h1>STUDY ROUTE</h1>
+      </section>
+
+      <section class="card">
+        <h3>Возможности</h3>
+        <div class="pill-row">
+          <span class="pill">Подбор специальности</span>
+          <span class="pill">Ответы 24/7</span>
+          <span class="pill">Сохранение в CRM</span>
+          <span class="pill">Сопровождение</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>Что можно спросить</h3>
+        <ul>
+          <li>Какие есть IT-направления и чем они отличаются</li>
+          <li>Какая специальность мне подойдёт</li>
+          <li>Как поступить и какие документы нужны</li>
+          <li>Хочу записаться на консультацию</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h3>Быстрые темы</h3>
+        <div class="suggestions">
+          <button class="suggestion" type="button">Хочу в IT</button>
+          <button class="suggestion" type="button">Люблю дизайн</button>
+          <button class="suggestion" type="button">Как поступить?</button>
+          <button class="suggestion" type="button">Нужна консультация</button>
+          <button class="suggestion" type="button">Расскажи про кибербезопасность</button>
+        </div>
+      </section>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="orb">✦</div>
+          <div class="titlebox">
+            <h2>STUDY Route</h2>
+            <p>Твой гид в выборе профессии!</p>
+          </div>
+        </div>
+        <div class="status">
+          <div class="status-badge"><span id="serverDot" class="dot"></span><span>сайт</span></div>
+          <div class="status-badge"><span id="apiDot" class="dot"></span><span>API</span></div>
+          <div id="modelLabel" class="status-badge">модель: —</div>
+        </div>
+      </header>
+
+      <section class="messages-wrap">
+        <div id="messages" class="messages"></div>
+      </section>
+
+      <section class="composer-wrap">
+        <div class="composer-shell">
+          <div id="meta" class="meta">Рекомендации появятся после первого ответа.</div>
+          <div class="hint-line">
+            <button id="telegramLeadBtn" class="suggestion" type="button">Оставить заявку и получить информацию в Telegram</button>
+          </div>
+          <div class="composer">
+            <div class="input-wrap">
+              <textarea id="messageInput" placeholder="Напиши свой вопрос или нажми на микрофон и продиктуй сообщение..."></textarea>
+            </div>
+            <button id="micBtn" class="action-btn mic-btn" type="button" title="Голосовой ввод">🎤</button>
+            <button id="sendBtn" class="action-btn send-btn" type="button">Отправить</button>
+          </div>
+          <div class="footer-note">Голосовой ввод работает в поддерживаемых браузерах. Для отправки можно нажать Enter, для новой строки — Shift + Enter.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const messagesEl = document.getElementById('messages');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const micBtn = document.getElementById('micBtn');
+    const metaEl = document.getElementById('meta');
+    const serverDot = document.getElementById('serverDot');
+    const apiDot = document.getElementById('apiDot');
+    const modelLabel = document.getElementById('modelLabel');
+    const suggestionButtons = document.querySelectorAll('.suggestion');
+    const telegramLeadBtn = document.getElementById('telegramLeadBtn');
+
+    let applicantId = null;
+    let typingRow = null;
+    let recognition = null;
+    let isRecording = false;
+
+    function scrollToBottom(smooth = true) {
+      messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+    }
+
+    function autoresizeTextarea() {
+      messageInput.style.height = 'auto';
+      messageInput.style.height = Math.min(messageInput.scrollHeight, 220) + 'px';
+    }
+
+    function createMessageRow(text, role) {
+      const row = document.createElement('div');
+      row.className = `message-row ${role}`;
+
+      const avatar = document.createElement('div');
+      avatar.className = `avatar ${role}`;
+      avatar.textContent = role === 'assistant' ? '✦' : '👽';
+
+      const bubble = document.createElement('div');
+      bubble.className = `bubble ${role}`;
+      bubble.textContent = text;
+
+      if (role === 'assistant') {
+        row.appendChild(avatar);
+        row.appendChild(bubble);
+      } else {
+        row.appendChild(bubble);
+        row.appendChild(avatar);
+      }
+      return row;
+    }
+
+    function addMessage(text, role) {
+      const row = createMessageRow(text, role);
+      messagesEl.appendChild(row);
+      scrollToBottom();
+    }
+
+    function showTyping() {
+      hideTyping();
+      typingRow = document.createElement('div');
+      typingRow.className = 'message-row assistant';
+      typingRow.innerHTML = `
+        <div class="avatar assistant">✦</div>
+        <div class="bubble assistant"><div class="typing"><span></span><span></span><span></span></div></div>
+      `;
+      messagesEl.appendChild(typingRow);
+      scrollToBottom();
+    }
+
+    function hideTyping() {
+      if (typingRow) {
+        typingRow.remove();
+        typingRow = null;
+      }
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch('/health');
+        const data = await res.json();
+        serverDot.className = 'dot ok';
+        apiDot.className = `dot ${data.api_configured ? 'ok' : 'bad'}`;
+        modelLabel.textContent = `модель: ${data.model}`;
+      } catch (e) {
+        serverDot.className = 'dot bad';
+        apiDot.className = 'dot bad';
+        modelLabel.textContent = 'модель: сервер недоступен';
+      }
+    }
+
+    async function sendMessage() {
+      const text = messageInput.value.trim();
+      if (!text) return;
+
+      addMessage(text, 'user');
+      messageInput.value = '';
+      autoresizeTextarea();
+      sendBtn.disabled = true;
+      micBtn.disabled = true;
+      showTyping();
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ applicant_id: applicantId, message: text, source: 'site' })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || 'Ошибка запроса');
+        }
+
+        applicantId = data.applicant_id;
+        hideTyping();
+        addMessage(data.reply, 'assistant');
+        metaEl.textContent = `Рекомендованные направления: ${data.recommended_specialties.join(', ')} · Этап: ${data.stage}`;
+      } catch (error) {
+        hideTyping();
+        addMessage(`Не удалось получить ответ. ${error.message}`, 'assistant');
+      } finally {
+        sendBtn.disabled = false;
+        micBtn.disabled = false;
+        messageInput.focus();
+        scrollToBottom();
+      }
+    }
+
+    function initVoiceInput() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        micBtn.disabled = true;
+        micBtn.title = 'Голосовой ввод не поддерживается в этом браузере';
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang = 'ru-RU';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+
+      let finalTranscript = '';
+
+      recognition.onstart = () => {
+        isRecording = true;
+        micBtn.classList.add('recording');
+        micBtn.textContent = '◼';
+        metaEl.textContent = 'Идёт запись голоса... Говори в микрофон.';
+      };
+
+      recognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript + ' ';
+          } else {
+            interim += transcript;
+          }
+        }
+        messageInput.value = (finalTranscript + interim).trim();
+        autoresizeTextarea();
+      };
+
+      recognition.onerror = (event) => {
+        isRecording = false;
+        micBtn.classList.remove('recording');
+        micBtn.textContent = '🎤';
+        metaEl.textContent = `Ошибка голосового ввода: ${event.error}`;
+      };
+
+      recognition.onend = () => {
+        isRecording = false;
+        micBtn.classList.remove('recording');
+        micBtn.textContent = '🎤';
+        if (!messageInput.value.trim()) {
+          metaEl.textContent = 'Голосовой ввод остановлен. Можно продиктовать снова или написать текст вручную.';
+        } else {
+          metaEl.textContent = 'Текст из голосового ввода добавлен в поле. Нажми «Отправить».';
+        }
+      };
+
+      micBtn.addEventListener('click', () => {
+        if (!recognition) return;
+        if (isRecording) {
+          recognition.stop();
+        } else {
+          recognition.start();
+        }
+      });
+    }
+
+    suggestionButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        if (button === telegramLeadBtn) {
+          openTelegramLead();
+          return;
+        }
+        messageInput.value = button.textContent.trim();
+        autoresizeTextarea();
+        messageInput.focus();
+      });
+    });
+
+    async function openTelegramLead() {
+      if (!applicantId) {
+        metaEl.textContent = 'Сначала пообщайся с ИИ на сайте хотя бы одним сообщением, затем можно перейти к заявке в Telegram.';
+        return;
+      }
+
+      telegramLeadBtn.disabled = true;
+      telegramLeadBtn.textContent = 'Готовим ссылку…';
+      try {
+        const res = await fetch(`/api/telegram/link/${applicantId}`);
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || 'Не удалось создать Telegram-ссылку');
+        }
+        window.open(data.telegram_url, '_blank');
+        metaEl.textContent = 'Telegram открыт. Нажми Start в боте и отправь заявку в формате: ФИО; телефон; город; интересующее направление.';
+      } catch (error) {
+        metaEl.textContent = `Ошибка Telegram-ссылки: ${error.message}`;
+      } finally {
+        telegramLeadBtn.disabled = false;
+        telegramLeadBtn.textContent = 'Оставить заявку и получить информацию в Telegram';
+      }
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+
+    messageInput.addEventListener('input', autoresizeTextarea);
+    messageInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+      }
+    });
+
+    addMessage('Я AI-консультант. Жду твоих вопросов! После консультации ты сможешь перейти в Telegram и оставить заявку для дальнейших уведомлений.', 'assistant');
+    autoresizeTextarea();
+    loadHealth();
+    initVoiceInput();
+  </script>
+</body>
+</html>
